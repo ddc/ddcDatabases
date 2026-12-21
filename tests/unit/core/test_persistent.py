@@ -1238,6 +1238,20 @@ def _write_certs(tmp_path):
     return paths
 
 
+def _mock_retry_settings(settings, overrides):
+    """Numeric retry fields, which the persistent classes merge with settings."""
+    settings.connection_enable_retry = overrides.get("connection_enable_retry", False)
+    settings.connection_max_retries = overrides.get("connection_max_retries", 3)
+    settings.connection_initial_retry_delay = overrides.get("connection_initial_retry_delay", 1.0)
+    settings.connection_max_retry_delay = overrides.get("connection_max_retry_delay", 30.0)
+    settings.operation_enable_retry = overrides.get("operation_enable_retry", False)
+    settings.operation_max_retries = overrides.get("operation_max_retries", 3)
+    settings.operation_initial_retry_delay = overrides.get("operation_initial_retry_delay", 0.5)
+    settings.operation_max_retry_delay = overrides.get("operation_max_retry_delay", 10.0)
+    settings.operation_jitter = overrides.get("operation_jitter", 0.1)
+    return settings
+
+
 def _mock_pg_settings(**overrides):
     """Create a mock PostgreSQL settings object with SSL defaults."""
     settings = MagicMock()
@@ -1253,7 +1267,7 @@ def _mock_pg_settings(**overrides):
     settings.persistent_idle_timeout = overrides.get("persistent_idle_timeout", 300)
     settings.persistent_health_check_interval = overrides.get("persistent_health_check_interval", 30)
     settings.persistent_auto_reconnect = overrides.get("persistent_auto_reconnect", False)
-    return settings
+    return _mock_retry_settings(settings, overrides)
 
 
 def _mock_mysql_settings(**overrides):
@@ -1271,7 +1285,7 @@ def _mock_mysql_settings(**overrides):
     settings.persistent_idle_timeout = overrides.get("persistent_idle_timeout", 300)
     settings.persistent_health_check_interval = overrides.get("persistent_health_check_interval", 30)
     settings.persistent_auto_reconnect = overrides.get("persistent_auto_reconnect", False)
-    return settings
+    return _mock_retry_settings(settings, overrides)
 
 
 def _mock_mssql_settings(**overrides):
@@ -1288,7 +1302,7 @@ def _mock_mssql_settings(**overrides):
     settings.persistent_idle_timeout = overrides.get("persistent_idle_timeout", 300)
     settings.persistent_health_check_interval = overrides.get("persistent_health_check_interval", 30)
     settings.persistent_auto_reconnect = overrides.get("persistent_auto_reconnect", False)
-    return settings
+    return _mock_retry_settings(settings, overrides)
 
 
 class TestAsyncCreateEngine:
@@ -1540,3 +1554,58 @@ class TestMSSQLSSLCACert:
         assert isinstance(conn, PersistentSQLAlchemyConnection)
         url = conn._connection_url
         assert "ServerCertificate" in str(url)
+
+
+class TestPersistentRetryConfigsResolveAgainstSettings:
+    """A persistent connection must honour the retry settings, not discard them."""
+
+    def setup_method(self):
+        close_all_persistent_connections()
+
+    def teardown_method(self):
+        close_all_persistent_connections()
+
+    @patch("ddcdatabases.core.persistent.get_postgresql_settings")
+    def test_settings_reach_the_retry_configs(self, mock_get_settings):
+        mock_get_settings.return_value = _mock_pg_settings(
+            connection_enable_retry=True,
+            connection_max_retries=7,
+            operation_enable_retry=True,
+            operation_max_retries=9,
+            operation_jitter=0.25,
+        )
+
+        conn = PostgreSQLPersistent(host="h", user="u", password="p", database="d")
+
+        assert conn._connection_retry_config.enable_retry is True
+        assert conn._connection_retry_config.max_retries == 7
+        assert conn._operation_retry_config.enable_retry is True
+        assert conn._operation_retry_config.max_retries == 9
+        assert conn._operation_retry_config.jitter == 0.25
+
+    @patch("ddcdatabases.core.persistent.get_postgresql_settings")
+    def test_an_explicit_field_still_wins_over_settings(self, mock_get_settings):
+        mock_get_settings.return_value = _mock_pg_settings(operation_enable_retry=True, operation_max_retries=9)
+
+        conn = PostgreSQLPersistent(
+            host="h",
+            user="u",
+            password="p",
+            database="d",
+            operation_retry_config=OperationRetryConfig(max_retries=2),
+        )
+
+        assert conn._operation_retry_config.max_retries == 2
+        assert conn._operation_retry_config.enable_retry is True
+
+    @patch("ddcdatabases.core.persistent.get_mongodb_settings")
+    def test_the_mongo_path_resolves_too(self, mock_get_settings):
+        mock_get_settings.return_value = _mock_retry_settings(
+            MagicMock(host="h", port=27017, user="u", password="p", database="d", persistent_auto_reconnect=False),
+            {"operation_enable_retry": True, "operation_max_retries": 4},
+        )
+
+        conn = MongoDBPersistent(host="h", user="u", password="p", database="d")
+
+        assert conn._operation_retry_config.enable_retry is True
+        assert conn._operation_retry_config.max_retries == 4

@@ -13,7 +13,13 @@ import threading
 import time
 import weakref
 from .certs import build_client_ssl_context, verify_cert_paths
-from .configs import BaseOperationRetryConfig, BaseRetryConfig, merge_config_with_settings
+from .configs import (
+    CONNECTION_RETRY_FIELD_MAP,
+    OPERATION_RETRY_FIELD_MAP,
+    BaseOperationRetryConfig,
+    BaseRetryConfig,
+    merge_config_with_settings,
+)
 from .constants import CA_CERT_LABEL, CLIENT_CERT_LABEL, CLIENT_KEY_LABEL
 from .retry import retry_operation, retry_operation_async
 from .settings import (
@@ -797,6 +803,12 @@ class PostgreSQLPersistent:
             connection_key += f"?schema={schema}"
 
         config = merge_config_with_settings(PersistentConnectionConfig, config, _settings, _PERSISTENT_CONFIG_FIELD_MAP)
+        connection_retry_config = merge_config_with_settings(
+            BaseRetryConfig, connection_retry_config, _settings, CONNECTION_RETRY_FIELD_MAP
+        )
+        operation_retry_config = merge_config_with_settings(
+            BaseOperationRetryConfig, operation_retry_config, _settings, OPERATION_RETRY_FIELD_MAP
+        )
 
         # Build SSL connect_args from settings
         ssl_mode = _settings.ssl_mode
@@ -977,6 +989,12 @@ class MySQLPersistent:
         connection_key = f"mysql://{user}@{host}:{port}/{database}"  # NOSONAR
 
         config = merge_config_with_settings(PersistentConnectionConfig, config, _settings, _PERSISTENT_CONFIG_FIELD_MAP)
+        connection_retry_config = merge_config_with_settings(
+            BaseRetryConfig, connection_retry_config, _settings, CONNECTION_RETRY_FIELD_MAP
+        )
+        operation_retry_config = merge_config_with_settings(
+            BaseOperationRetryConfig, operation_retry_config, _settings, OPERATION_RETRY_FIELD_MAP
+        )
 
         # Build SSL connect_args from settings
         ssl_mode = _settings.ssl_mode
@@ -1134,6 +1152,12 @@ class MSSQLPersistent:
         connection_key = f"mssql://{user}@{host}:{port}/{database}"  # NOSONAR
 
         config = merge_config_with_settings(PersistentConnectionConfig, config, _settings, _PERSISTENT_CONFIG_FIELD_MAP)
+        connection_retry_config = merge_config_with_settings(
+            BaseRetryConfig, connection_retry_config, _settings, CONNECTION_RETRY_FIELD_MAP
+        )
+        operation_retry_config = merge_config_with_settings(
+            BaseOperationRetryConfig, operation_retry_config, _settings, OPERATION_RETRY_FIELD_MAP
+        )
 
         # Build SSL query params from settings
         _query: dict[str, str] = {"driver": "ODBC Driver 18 for SQL Server"}
@@ -1230,6 +1254,12 @@ class OraclePersistent:
         connection_key = f"oracle://{user}@{host}:{port}/{servicename}"  # NOSONAR
 
         config = merge_config_with_settings(PersistentConnectionConfig, config, _settings, _PERSISTENT_CONFIG_FIELD_MAP)
+        connection_retry_config = merge_config_with_settings(
+            BaseRetryConfig, connection_retry_config, _settings, CONNECTION_RETRY_FIELD_MAP
+        )
+        operation_retry_config = merge_config_with_settings(
+            BaseOperationRetryConfig, operation_retry_config, _settings, OPERATION_RETRY_FIELD_MAP
+        )
 
         with _registry_lock:
             if connection_key in _persistent_connections:
@@ -1293,6 +1323,12 @@ class MongoDBPersistent:
         connection_key = f"mongodb://{user}@{host}:{port}/{database}"  # NOSONAR
 
         config = merge_config_with_settings(PersistentConnectionConfig, config, _settings, _PERSISTENT_CONFIG_FIELD_MAP)
+        connection_retry_config = merge_config_with_settings(
+            BaseRetryConfig, connection_retry_config, _settings, CONNECTION_RETRY_FIELD_MAP
+        )
+        operation_retry_config = merge_config_with_settings(
+            BaseOperationRetryConfig, operation_retry_config, _settings, OPERATION_RETRY_FIELD_MAP
+        )
 
         with _registry_lock:
             if connection_key in _persistent_connections:
