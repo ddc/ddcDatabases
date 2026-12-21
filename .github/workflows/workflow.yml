@@ -193,7 +193,7 @@ jobs:
           path: dist
 
       - name: Publish to TestPyPI
-        uses: pypa/gh-action-pypi-publish@release/v1.14.3
+        uses: pypa/gh-action-pypi-publish@release/v1
         with:
           repository-url: https://test.pypi.org/legacy/
           packages-dir: dist/
@@ -202,7 +202,7 @@ jobs:
           attestations: false
 
       - name: Publish to PyPI
-        uses: pypa/gh-action-pypi-publish@release/v1.14.3
+        uses: pypa/gh-action-pypi-publish@release/v1
         with:
           packages-dir: dist/
           skip-existing: true
