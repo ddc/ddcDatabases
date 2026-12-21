@@ -13,7 +13,7 @@ packages = ["ddcdatabases"]
 
 [project]
 name = "ddcdatabases"
-version = "5.0.4"
+version = "5.0.5"
 description = "Simplified database ORM connections with support for multiple database engines"
 urls.Repository = "https://github.com/ddc/ddcDatabases"
 urls.Homepage = "https://pypi.org/project/ddcDatabases"
@@ -53,25 +53,25 @@ classifiers = [
 ]
 requires-python = ">=3.12"
 dependencies = [
-    "pydantic-settings>=2.15.0",
-    "sqlalchemy[asyncio]>=2.0.54",
+    "pydantic-settings>=2.16.4",
+    "sqlalchemy[asyncio]>=2.1.10",
 ]
 
 [project.optional-dependencies]
 mongodb = ["motor>=3.7.1"]
-oracle = ["oracledb>=26.0.1"]
-mssql = ["pyodbc>=5.3.0", "aioodbc>=0.5.0"]
-mysql = ["mysqlclient>=2.3.0", "aiomysql>=0.3.2"]
-postgres = ["psycopg[binary]>=3.3.6", "asyncpg>=0.31.0"]
+oracle = ["oracledb>=26.2.0"]
+mssql = ["pyodbc>=5.5.0", "aioodbc>=0.5.0"]
+mysql = ["mysqlclient>=2.3.2", "aiomysql>=0.3.2"]
+postgres = ["psycopg[binary]>=3.3.10", "asyncpg>=0.32.0"]
 pgsql = ["ddcdatabases[postgres]"]
 mariadb = ["ddcdatabases[mysql]"]
 
 [dependency-groups]
 dev = [
-    "coverage>=7.16.1",
-    "poethepoet>=0.48.0",
-    "pytest-asyncio>=1.4.0",
-    "ruff>=0.16.8",
+    "coverage>=7.18.0",
+    "poethepoet>=0.49.0",
+    "pytest-asyncio>=1.5.0",
+    "ruff>=0.17.8",
     "testcontainers[postgres,mysql,mssql,mongodb,oracle]>=4.15.0",
 ]
 
