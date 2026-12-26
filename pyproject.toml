@@ -76,10 +76,10 @@ dev = [
 ]
 
 [tool.poe.tasks]
-audit = "uv audit --preview-features audit-command"
-linter.shell = "uv run ruff check --fix . && uv run ruff format ."
-profile = "uv run python -m cProfile -o cprofile_unit.prof -m pytest tests/unit"
-profile-integration = "uv run python -m cProfile -o cprofile_integration.prof -m pytest tests/integration"
+linter.sequence = [
+  { cmd = "uv run ruff check --fix ." },
+  { cmd = "uv run ruff format ." },
+]
 test-unit.sequence = [
   { shell = "uv run coverage erase" },
   { shell = "uv run coverage run --append -m pytest tests/unit" },
@@ -98,7 +98,10 @@ tests.sequence = [
   { shell = "uv run coverage report" },
   { shell = "uv run coverage xml" },
 ]
-updatedev.sequence = ["linter", "audit", { shell = "uv lock --upgrade && uv sync --all-extras --all-groups" }]
+audit = "uv audit --preview-features audit-command"
+profile = "uv run python -m cProfile -o cprofile_unit.prof -m pytest tests/unit"
+profile-integration = "uv run python -m cProfile -o cprofile_integration.prof -m pytest tests/integration"
+updatedev.sequence = ["linter", { shell = "uv lock --upgrade && uv sync --all-extras --all-groups" }, "audit"]
 build.sequence = ["updatedev", "tests", {shell = "uv build --wheel"}]
 
 [tool.pytest.ini_options]
