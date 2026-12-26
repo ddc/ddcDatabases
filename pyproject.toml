@@ -13,7 +13,7 @@ packages = ["ddcdatabases"]
 
 [project]
 name = "ddcdatabases"
-version = "5.0.5"
+version = "5.0.6"
 description = "Simplified database ORM connections with support for multiple database engines"
 urls.Repository = "https://github.com/ddc/ddcDatabases"
 urls.Homepage = "https://pypi.org/project/ddcDatabases"
@@ -62,7 +62,7 @@ mongodb = ["motor>=3.7.1"]
 oracle = ["oracledb>=26.2.0"]
 mssql = ["pyodbc>=5.5.0", "aioodbc>=0.5.0"]
 mysql = ["mysqlclient>=2.3.2", "aiomysql>=0.3.2"]
-postgres = ["psycopg[binary]>=3.3.10", "asyncpg>=0.32.0"]
+postgres = ["psycopg[binary]>=3.3.11", "asyncpg>=0.32.0"]
 pgsql = ["ddcdatabases[postgres]"]
 mariadb = ["ddcdatabases[mysql]"]
 
@@ -72,13 +72,12 @@ dev = [
     "poethepoet>=0.49.0",
     "pytest-asyncio>=1.5.0",
     "ruff>=0.17.8",
-    "testcontainers[postgres,mysql,mssql,mongodb,oracle]>=4.15.0",
+    "testcontainers[postgres,mysql,mssql,mongodb,oracle]>=4.16.0",
 ]
 
 [tool.poe.tasks]
+audit = "uv audit --preview-features audit-command"
 linter.shell = "uv run ruff check --fix . && uv run ruff format ."
-snyk-export.shell = "uv export --no-hashes --no-annotate --all-extras --all-groups --format requirements-txt > requirements.txt && uvx pre-commit run --all-files || uvx pre-commit run --all-files"
-snyk.sequence = ["snyk-export", { shell = "uv pip install pip && snyk test --file=requirements.txt && snyk code test; uv pip uninstall pip" }]
 profile = "uv run python -m cProfile -o cprofile_unit.prof -m pytest tests/unit"
 profile-integration = "uv run python -m cProfile -o cprofile_integration.prof -m pytest tests/integration"
 test-unit.sequence = [
@@ -99,7 +98,7 @@ tests.sequence = [
   { shell = "uv run coverage report" },
   { shell = "uv run coverage xml" },
 ]
-updatedev.sequence = [{shell = "uv lock --upgrade && uv sync --all-extras --all-groups"}, "snyk-export"]
+updatedev.sequence = ["linter", "audit", { shell = "uv lock --upgrade && uv sync --all-extras --all-groups" }]
 build.sequence = ["updatedev", "tests", {shell = "uv build --wheel"}]
 
 [tool.pytest.ini_options]
